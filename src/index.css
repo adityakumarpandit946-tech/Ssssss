@@ -1,0 +1,161 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Chakra Petch", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: #0b1120;
+  font-family: var(--font-sans);
+  touch-action: manipulation;
+}
+
+input {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.hud-surface {
+  background: rgba(11, 17, 32, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
+}
+
+.hud-surface-strong {
+  background: rgba(9, 14, 26, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.62);
+}
+
+.play-cta {
+  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+  border: 1px solid rgba(254, 240, 138, 0.45);
+  box-shadow: 0 10px 28px rgba(234, 88, 12, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), filter 140ms ease;
+}
+
+.play-cta:hover {
+  filter: brightness(1.08);
+}
+
+.play-cta:active {
+  transform: scale(0.97);
+}
+
+.ctrl-pad {
+  background: rgba(11, 17, 32, 0.78);
+  border: 1.5px solid rgba(255, 255, 255, 0.24);
+  color: #f8fafc;
+  transition: transform 90ms ease, background-color 100ms ease, border-color 100ms ease;
+}
+
+.ctrl-pad:active,
+.ctrl-pad.is-active {
+  transform: scale(0.93);
+  background: rgba(14, 165, 233, 0.42);
+  border-color: #38bdf8;
+}
+
+.ctrl-brake {
+  background: rgba(153, 27, 27, 0.85);
+  border-color: rgba(254, 202, 202, 0.6);
+}
+
+.ctrl-brake:active,
+.ctrl-brake.is-active {
+  background: rgba(220, 38, 38, 0.96);
+  border-color: #fecaca;
+}
+
+.ctrl-gas {
+  background: rgba(21, 128, 61, 0.85);
+  border-color: rgba(187, 247, 208, 0.65);
+}
+
+.ctrl-gas:active,
+.ctrl-gas.is-active {
+  background: rgba(22, 163, 74, 0.96);
+  border-color: #bbf7d0;
+}
+
+.ctrl-nitro {
+  background: linear-gradient(135deg, rgba(217, 119, 6, 0.92), rgba(234, 88, 12, 0.92));
+  border-color: rgba(254, 240, 138, 0.78);
+}
+
+.ctrl-nitro:active,
+.ctrl-nitro.is-active {
+  filter: brightness(1.15);
+  border-color: #fef08a;
+}
+
+.ctrl-nitro.is-disabled {
+  background: rgba(30, 41, 59, 0.72);
+  border-color: rgba(148, 163, 184, 0.25);
+  color: rgba(203, 213, 225, 0.7);
+}
+
+.vignette-layer {
+  background: radial-gradient(circle at center, rgba(0, 0, 0, 0) 52%, rgba(9, 14, 26, 0.5) 100%);
+}
+
+.event-pop {
+  animation: eventPop 850ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes eventPop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.88);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1.04);
+  }
+  78% {
+    opacity: 1;
+    transform: translate(-50%, -8px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -20px) scale(0.94);
+  }
+}
+
+.custom-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.custom-scroll::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 99px;
+}
+
+.custom-scroll::-webkit-scrollbar-thumb {
+  background: rgba(245, 158, 11, 0.55);
+  border-radius: 99px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .event-pop {
+    animation-duration: 1ms;
+  }
+}

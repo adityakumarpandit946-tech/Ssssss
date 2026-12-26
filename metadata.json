@@ -1,0 +1,6 @@
+{
+  "name": "Highway Racer 3D",
+  "description": "A high-speed 3D endless highway racing game with sunset vistas, 5 unlockable cars, nitro boost, near-miss combos, and a Top 100 leaderboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

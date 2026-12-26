@@ -1,0 +1,30 @@
+{
+  "$schema": "https://bridge.playgama.com/v1/stable/schema.json",
+  "platforms": {},
+  "device": {
+    "useBuiltInOrientationPopup": false,
+    "supportedOrientations": [
+      "landscape",
+      "portrait"
+    ]
+  },
+  "advertisement": {
+    "minimumDelayBetweenInterstitial": 60,
+    "interstitial": {
+      "preloadOnStart": true,
+      "placements": [
+        {
+          "id": "game_over"
+        }
+      ]
+    },
+    "rewarded": {
+      "preloadOnStart": true,
+      "placements": [
+        {
+          "id": "bonus_coins"
+        }
+      ]
+    }
+  }
+}
