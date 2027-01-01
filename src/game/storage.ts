@@ -1,4 +1,4 @@
-import { BiomeId, GameMode, LeaderboardEntry, PersistentData, STORAGE_KEYS } from './types';
+import { BiomeId, ColorGradePreset, GameMode, LeaderboardEntry, PersistentData, STORAGE_KEYS } from './types';
 
 function safeGet(key: string): string | null {
   try {
@@ -18,6 +18,7 @@ function safeSet(key: string, value: string): void {
 
 const VALID_MODES: GameMode[] = ['oneway', 'twoway', 'timeattack', 'police'];
 const VALID_BIOMES: BiomeId[] = ['sunset', 'desert', 'snow', 'night'];
+const VALID_GRADES: ColorGradePreset[] = ['auto', 'cinema', 'vivid', 'tealorange', 'noir'];
 
 export function loadPersistentData(): PersistentData {
   const bestScore = Math.max(0, parseInt(safeGet(STORAGE_KEYS.best) || '0', 10) || 0);
@@ -46,6 +47,9 @@ export function loadPersistentData(): PersistentData {
 
   const rawBiome = safeGet(STORAGE_KEYS.biome) as BiomeId | null;
   const selectedBiome: BiomeId = rawBiome && VALID_BIOMES.includes(rawBiome) ? rawBiome : 'sunset';
+
+  const rawGrade = safeGet(STORAGE_KEYS.grade) as ColorGradePreset | null;
+  const selectedGrade: ColorGradePreset = rawGrade && VALID_GRADES.includes(rawGrade) ? rawGrade : 'auto';
 
   const playerName = (safeGet(STORAGE_KEYS.name) || 'Driver').trim().slice(0, 16) || 'Driver';
 
@@ -77,6 +81,7 @@ export function loadPersistentData(): PersistentData {
     selectedCarId,
     selectedMode,
     selectedBiome,
+    selectedGrade,
     playerName,
     leaderboard,
   };
@@ -89,6 +94,7 @@ export function savePersistentData(data: PersistentData): void {
   safeSet(STORAGE_KEYS.selected, data.selectedCarId);
   safeSet(STORAGE_KEYS.mode, data.selectedMode);
   safeSet(STORAGE_KEYS.biome, data.selectedBiome);
+  safeSet(STORAGE_KEYS.grade, data.selectedGrade);
   safeSet(STORAGE_KEYS.name, data.playerName.trim().slice(0, 16) || 'Driver');
   safeSet(STORAGE_KEYS.leaderboard, JSON.stringify(data.leaderboard.slice(0, 100)));
 }

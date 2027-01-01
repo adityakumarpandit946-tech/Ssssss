@@ -117,6 +117,15 @@ input {
   background: radial-gradient(circle at center, rgba(0, 0, 0, 0) 52%, rgba(9, 14, 26, 0.5) 100%);
 }
 
+.nitro-speed-vignette {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(56, 189, 248, 0) 56%,
+    rgba(14, 165, 233, 0.24) 86%,
+    rgba(56, 189, 248, 0.42) 100%
+  );
+}
+
 .event-pop {
   animation: eventPop 850ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }

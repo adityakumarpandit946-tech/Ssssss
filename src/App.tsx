@@ -4,24 +4,10 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  ArrowLeft,
-  ArrowRight,
-  Car,
-  ChevronUp,
-  Clapperboard,
-  Coins,
-  Octagon,
-  Pause,
-  Play,
-  RotateCcw,
-  Trophy,
-  Volume2,
-  VolumeX,
-  Zap,
-} from 'lucide-react';
+import { Car, Clapperboard, Coins, Play, Trophy, Volume2, VolumeX } from 'lucide-react';
 import { GarageModal } from './components/GarageModal';
 import { LeaderboardModal } from './components/LeaderboardModal';
+import { RaceHud } from './components/RaceHud';
 import { StatusModal } from './components/StatusModal';
 import { TitleLockup } from './components/TitleLockup';
 import { HighwayEngine } from './game/HighwayEngine';
@@ -39,6 +25,8 @@ import {
   BiomeId,
   CarSpec,
   CHECKPOINT_INTERVAL_M,
+  COLOR_GRADE_CATALOG,
+  ColorGradePreset,
   EventPopupMessage,
   GameMode,
   GameOverSummary,
@@ -57,6 +45,8 @@ const INITIAL_HUD: HudSnapshot = {
   coins: 0,
   distanceMeters: 0,
   speedKmh: 0,
+  gear: 1,
+  playerX: 0,
   nitroPercent: 100,
   nitroTimer: 0,
   nitroActive: false,
@@ -69,6 +59,7 @@ const INITIAL_HUD: HudSnapshot = {
   timeRemaining: TIME_ATTACK_START,
   nextCheckpointMeters: CHECKPOINT_INTERVAL_M,
   policeGap: 65,
+  trafficBlips: [],
 };
 
 export default function App() {
@@ -117,6 +108,7 @@ export default function App() {
       dataRef.current.selectedCarId,
       dataRef.current.selectedMode,
       dataRef.current.selectedBiome,
+      dataRef.current.selectedGrade,
       {
         onHudUpdate: (snapshot) => {
           setHud(snapshot);
@@ -279,6 +271,15 @@ export default function App() {
     [commitData]
   );
 
+  const handleSelectGrade = useCallback(
+    (grade: ColorGradePreset) => {
+      engineRef.current?.unlockAudio();
+      commitData((prev) => ({ ...prev, selectedGrade: grade }));
+      engineRef.current?.setColorGrade(grade);
+    },
+    [commitData]
+  );
+
   const handleWatchAd = useCallback(() => {
     if (adLoading) return;
     engineRef.current?.unlockAudio();
@@ -395,18 +396,6 @@ export default function App() {
         </div>
       )}
 
-      {/* Braking / Gas active badge */}
-      {screen === 'playing' && hud.braking && (
-        <div className="fixed top-20 right-4 z-30 pointer-events-none px-3 py-1 rounded-md bg-red-600/95 border border-red-200/70 font-display text-xs font-bold text-white tracking-wider">
-          BRAKING
-        </div>
-      )}
-      {screen === 'playing' && !hud.braking && hud.gassing && (
-        <div className="fixed top-20 right-4 z-30 pointer-events-none px-3 py-1 rounded-md bg-emerald-600/95 border border-emerald-200/70 font-display text-xs font-bold text-white tracking-wider">
-          FULL GAS
-        </div>
-      )}
-
       {/* HOME / TITLE SCREEN */}
       {screen === 'home' && (
         <div className="fixed inset-0 z-20 p-4 sm:p-6 flex flex-col justify-between pointer-events-none">
@@ -518,6 +507,26 @@ export default function App() {
                 })}
               </div>
 
+              <div className="grid grid-cols-5 gap-1" role="group" aria-label="Colour grade">
+                {COLOR_GRADE_CATALOG.map((g) => {
+                  const active = data.selectedGrade === g.id;
+                  return (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() => handleSelectGrade(g.id)}
+                      className={`py-1 px-1 rounded-md text-[10px] font-semibold tracking-wide transition-colors cursor-pointer whitespace-nowrap truncate ${
+                        active
+                          ? 'bg-sky-400/90 text-slate-950 font-bold'
+                          : 'bg-white/[0.03] text-slate-300 hover:bg-white/10 hover:text-white'
+                      }`}
+                    >
+                      {g.label}
+                    </button>
+                  );
+                })}
+              </div>
+
               <div className="text-[11px] text-slate-300 text-center">
                 {getModeSpec(data.selectedMode).shortDesc} · {getBiomeSpec(data.selectedBiome).label}
               </div>
@@ -558,222 +567,20 @@ export default function App() {
         </div>
       )}
 
-      {/* ACTIVE PLAYING HUD (low-occlusion perimeter clusters) */}
+      {/* ACTIVE PLAYING HUD (tachometer, live 3-lane radar, nitro vignette & touch controls) */}
       {(screen === 'playing' || screen === 'paused') && (
-        <>
-          <div className="fixed top-0 left-0 right-0 z-20 p-3 sm:p-4 flex items-start justify-between gap-2 pointer-events-none">
-            {/* Top-left score & coins */}
-            <div className="hud-surface rounded-xl px-3.5 py-2 text-white">
-              <div className="flex items-center gap-4 font-display font-bold text-sm sm:text-base tabular-nums">
-                <span className="flex items-center gap-1.5 text-amber-300">
-                  <Trophy className="w-4 h-4" />
-                  {hud.score.toLocaleString()}
-                </span>
-                <span className="flex items-center gap-1.5 text-yellow-300">
-                  <Coins className="w-4 h-4" />
-                  {hud.coins.toLocaleString()}
-                </span>
-              </div>
-              <div className="flex items-center gap-2 text-[11px] text-slate-300 mt-0.5 tabular-nums">
-                <span>{hud.distanceMeters.toLocaleString()} m</span>
-                <span aria-hidden="true">·</span>
-                <span className="text-slate-200">{getModeSpec(hud.mode).label}</span>
-                {hud.combo > 0 && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span className="font-display font-bold text-pink-400">x{hud.combo} Combo</span>
-                  </>
-                )}
-              </div>
-              {hud.mode === 'timeattack' && (
-                <div className="flex items-center gap-2 text-[11px] mt-1 font-display font-bold tabular-nums">
-                  <span className={hud.timeRemaining <= 10 ? 'text-rose-400' : 'text-sky-300'}>
-                    TIME {hud.timeRemaining.toFixed(1)}s
-                  </span>
-                  <span aria-hidden="true" className="text-slate-500">·</span>
-                  <span className="text-amber-300">GATE {hud.nextCheckpointMeters} m</span>
-                </div>
-              )}
-              {hud.mode === 'police' && (
-                <div className="mt-1">
-                  <div className="flex items-center justify-between text-[10px] font-display font-bold tabular-nums">
-                    <span className={hud.policeGap < 28 ? 'text-rose-400' : 'text-sky-300'}>
-                      {hud.policeGap < 28 ? 'POLICE CLOSING' : 'PURSUIT GAP'}
-                    </span>
-                    <span className="text-slate-200">{Math.round(hud.policeGap)}%</span>
-                  </div>
-                  <div className="w-full h-1.5 bg-white/15 rounded-full overflow-hidden mt-0.5">
-                    <div
-                      className={`h-full transition-[width] duration-75 ${
-                        hud.policeGap < 28 ? 'bg-rose-500' : 'bg-sky-400'
-                      }`}
-                      style={{ width: `${hud.policeGap}%` }}
-                    />
-                  </div>
-                </div>
-              )}
-              {hud.mode === 'twoway' && (
-                <div className="text-[10px] font-display font-bold text-amber-300 mt-1">
-                  LEFT LANE ONCOMING · 2X NEAR MISS
-                </div>
-              )}
-            </div>
-
-            {/* Top-center speedometer & nitro bar */}
-            <div className="hud-surface rounded-xl px-4 py-1.5 text-center min-w-[144px] sm:min-w-[176px]">
-              <div className="font-display font-bold leading-none tabular-nums">
-                <span className="text-xl sm:text-2xl text-sky-300">{hud.speedKmh}</span>
-                <span className="text-[10px] text-slate-300 ml-1">KM/H</span>
-              </div>
-              <div className="flex items-center justify-between text-[10px] font-display font-semibold mt-1 tabular-nums">
-                <span className={hud.nitroActive ? 'text-sky-300' : hud.nitroReady ? 'text-amber-300' : 'text-slate-400'}>
-                  {hud.nitroActive
-                    ? `NITRO ${hud.nitroTimer.toFixed(1)}s`
-                    : hud.nitroReady
-                      ? 'NITRO READY'
-                      : `CHARGING ${Math.floor(hud.nitroPercent)}%`}
-                </span>
-              </div>
-              <div className="w-full h-1.5 bg-white/15 rounded-full overflow-hidden mt-0.5">
-                <div
-                  className={`h-full transition-[width] duration-75 ${
-                    hud.nitroActive
-                      ? 'bg-gradient-to-r from-sky-400 to-cyan-200'
-                      : 'bg-gradient-to-r from-amber-400 to-orange-500'
-                  }`}
-                  style={{ width: `${Math.max(0, Math.min(100, hud.nitroPercent))}%` }}
-                />
-              </div>
-            </div>
-
-            {/* Top-right compact utility buttons */}
-            <div className="flex items-center gap-1.5 pointer-events-auto">
-              <button
-                type="button"
-                onClick={toggleSound}
-                className="hud-surface w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center text-white hover:bg-white/10 transition-colors cursor-pointer"
-                aria-label={soundOn ? 'Mute sound' : 'Unmute sound'}
-              >
-                {soundOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 text-slate-400" />}
-              </button>
-              <button
-                type="button"
-                onClick={togglePause}
-                className="hud-surface w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center text-white hover:bg-white/10 transition-colors cursor-pointer"
-                aria-label={screen === 'paused' ? 'Resume race' : 'Pause race'}
-              >
-                {screen === 'paused' ? <Play className="w-4 h-4 fill-current" /> : <Pause className="w-4 h-4" />}
-              </button>
-              <button
-                type="button"
-                onClick={startRace}
-                className="hud-surface w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center text-white hover:bg-white/10 transition-colors cursor-pointer"
-                aria-label="Restart race"
-              >
-                <RotateCcw className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-
-          {/* Bottom touch controls */}
-          {screen === 'playing' && (
-            <div className="fixed bottom-0 left-0 right-0 z-20 p-3 sm:p-5 flex items-end justify-between pointer-events-none">
-              <div className="flex items-center gap-2.5 pointer-events-auto">
-                <button
-                  type="button"
-                  onPointerDown={(e) => {
-                    e.preventDefault();
-                    engineRef.current?.shiftLane(-1);
-                  }}
-                  className="ctrl-pad w-16 h-16 sm:w-[74px] sm:h-[74px] rounded-2xl flex flex-col items-center justify-center cursor-pointer"
-                  aria-label="Steer left"
-                >
-                  <ArrowLeft className="w-6 h-6" />
-                  <span className="font-display text-[10px] font-bold tracking-wider opacity-85 mt-0.5">
-                    LEFT
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onPointerDown={(e) => {
-                    e.preventDefault();
-                    engineRef.current?.shiftLane(1);
-                  }}
-                  className="ctrl-pad w-16 h-16 sm:w-[74px] sm:h-[74px] rounded-2xl flex flex-col items-center justify-center cursor-pointer"
-                  aria-label="Steer right"
-                >
-                  <ArrowRight className="w-6 h-6" />
-                  <span className="font-display text-[10px] font-bold tracking-wider opacity-85 mt-0.5">
-                    RIGHT
-                  </span>
-                </button>
-              </div>
-
-              <div className="flex items-center gap-2 sm:gap-2.5 pointer-events-auto">
-                <button
-                  type="button"
-                  onPointerDown={(e) => {
-                    e.preventDefault();
-                    engineRef.current?.setBraking(true);
-                  }}
-                  onPointerUp={() => engineRef.current?.setBraking(false)}
-                  onPointerLeave={() => engineRef.current?.setBraking(false)}
-                  onPointerCancel={() => engineRef.current?.setBraking(false)}
-                  className={`ctrl-pad ctrl-brake w-15 h-16 sm:w-[74px] sm:h-[74px] rounded-2xl flex flex-col items-center justify-center cursor-pointer ${
-                    hud.braking ? 'is-active' : ''
-                  }`}
-                  aria-label="Brake"
-                >
-                  <Octagon className="w-5 h-5" />
-                  <span className="font-display text-[10px] font-bold tracking-wider mt-0.5">
-                    BRAKE
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onPointerDown={(e) => {
-                    e.preventDefault();
-                    engineRef.current?.setGassing(true);
-                  }}
-                  onPointerUp={() => engineRef.current?.setGassing(false)}
-                  onPointerLeave={() => engineRef.current?.setGassing(false)}
-                  onPointerCancel={() => engineRef.current?.setGassing(false)}
-                  className={`ctrl-pad ctrl-gas w-15 h-16 sm:w-[74px] sm:h-[74px] rounded-2xl flex flex-col items-center justify-center cursor-pointer ${
-                    hud.gassing ? 'is-active' : ''
-                  }`}
-                  aria-label="Gas"
-                >
-                  <ChevronUp className="w-6 h-6" />
-                  <span className="font-display text-[10px] font-bold tracking-wider">
-                    GAS
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onPointerDown={(e) => {
-                    e.preventDefault();
-                    engineRef.current?.triggerNitro();
-                  }}
-                  className={`ctrl-pad ctrl-nitro w-15 h-16 sm:w-[74px] sm:h-[74px] rounded-2xl flex flex-col items-center justify-center cursor-pointer ${
-                    !hud.nitroReady && !hud.nitroActive ? 'is-disabled' : ''
-                  }`}
-                  aria-label="Activate nitro boost"
-                >
-                  <Zap className="w-5 h-5 fill-current" />
-                  <span className="font-display text-[10px] font-bold tracking-wide mt-0.5 tabular-nums">
-                    {hud.nitroActive
-                      ? `${hud.nitroTimer.toFixed(1)}s`
-                      : hud.nitroReady
-                        ? '10.0s'
-                        : `${Math.floor(hud.nitroPercent)}%`}
-                  </span>
-                </button>
-              </div>
-            </div>
-          )}
-        </>
+        <RaceHud
+          hud={hud}
+          screen={screen}
+          soundOn={soundOn}
+          onToggleSound={toggleSound}
+          onTogglePause={togglePause}
+          onRestart={startRace}
+          onShiftLane={(dir) => engineRef.current?.shiftLane(dir)}
+          onBrake={(active) => engineRef.current?.setBraking(active)}
+          onGas={(active) => engineRef.current?.setGassing(active)}
+          onNitro={() => engineRef.current?.triggerNitro()}
+        />
       )}
 
       {/* GARAGE DRAWER (keeps orbiting 3D car visible beside it on desktop) */}

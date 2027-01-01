@@ -8,6 +8,13 @@ export type EndReason = 'crash' | 'timeup' | 'busted';
 
 export type CarStyle = 'sports' | 'gt' | 'viper' | 'neon' | 'hyper';
 
+export type ColorGradePreset = 'auto' | 'cinema' | 'vivid' | 'tealorange' | 'noir';
+
+export interface ColorGradeSpec {
+  id: ColorGradePreset;
+  label: string;
+}
+
 export interface ModeSpec {
   id: GameMode;
   label: string;
@@ -46,8 +53,16 @@ export interface PersistentData {
   selectedCarId: string;
   selectedMode: GameMode;
   selectedBiome: BiomeId;
+  selectedGrade: ColorGradePreset;
   playerName: string;
   leaderboard: LeaderboardEntry[];
+}
+
+export interface TrafficRadarBlip {
+  lane: number; // -1..1 normalized across road width
+  zNorm: number; // 0 = rear behind player, 1 = far ahead
+  oncoming: boolean;
+  isTruck: boolean;
 }
 
 export interface HudSnapshot {
@@ -55,6 +70,8 @@ export interface HudSnapshot {
   coins: number;
   distanceMeters: number;
   speedKmh: number;
+  gear: number;
+  playerX: number;
   nitroPercent: number;
   nitroTimer: number;
   nitroActive: boolean;
@@ -67,6 +84,7 @@ export interface HudSnapshot {
   timeRemaining: number;
   nextCheckpointMeters: number;
   policeGap: number;
+  trafficBlips: TrafficRadarBlip[];
 }
 
 export interface EventPopupMessage {
@@ -110,6 +128,14 @@ export const BIOME_CATALOG: BiomeSpec[] = [
   { id: 'desert', label: 'Desert', swatch: '#d97706', accent: '#fed7aa' },
   { id: 'snow', label: 'Snow', swatch: '#93c5fd', accent: '#e0f2fe' },
   { id: 'night', label: 'Night', swatch: '#1e1b4b', accent: '#22d3ee' },
+];
+
+export const COLOR_GRADE_CATALOG: ColorGradeSpec[] = [
+  { id: 'auto', label: 'Auto' },
+  { id: 'cinema', label: 'Cinema' },
+  { id: 'vivid', label: 'Vivid' },
+  { id: 'tealorange', label: 'Teal/Org' },
+  { id: 'noir', label: 'Noir' },
 ];
 
 export const CAR_CATALOG: CarSpec[] = [
@@ -177,6 +203,7 @@ export const STORAGE_KEYS = {
   selected: 'hr3d_selected_v7',
   mode: 'hr3d_mode_v8',
   biome: 'hr3d_biome_v8',
+  grade: 'hr3d_grade_v9',
   name: 'hr3d_name_v7',
   leaderboard: 'hr3d_real_lb_v7',
 } as const;
